@@ -1,0 +1,125 @@
+{
+  "rev": 1,
+  "catatan": "Data contoh. Ganti akun, ruangan, dan jadwal sebelum dipakai.",
+  "users": [
+    {
+      "id": "u_admin",
+      "role": "admin",
+      "name": "Admin",
+      "nim": "admin",
+      "kelas": "",
+      "hash": "4aa2ff96e1fc6b3afe37641f9fe721d117eecf1a5ad76077974d657c6bc57ca2"
+    },
+    {
+      "id": "u_d1",
+      "role": "dosen",
+      "name": "Dosen Contoh 1",
+      "nim": "D001",
+      "kelas": "",
+      "hash": "6c6c8407c6384b936ac62a4e0ce28271445418e706cd0c9c31340e254a5c960f"
+    },
+    {
+      "id": "u_d2",
+      "role": "dosen",
+      "name": "Dosen Contoh 2",
+      "nim": "D002",
+      "kelas": "",
+      "hash": "cc3755e09724b14c99b6f14a495dad5db3c01a50c86c309c34d2376092ad21e2"
+    },
+    {
+      "id": "u_m1",
+      "role": "mahasiswa",
+      "name": "Mahasiswa Contoh 1",
+      "nim": "M001",
+      "kelas": "Kelas A",
+      "hash": "23efa1510e2ec10eefe2cbafc5ae87861a671890803c16d6e3b445ec3409683a"
+    },
+    {
+      "id": "u_m2",
+      "role": "mahasiswa",
+      "name": "Mahasiswa Contoh 2",
+      "nim": "M002",
+      "kelas": "Kelas A",
+      "hash": "8e0ddd817549704c89f12a44c41aaae619620ec185c0b783773915a2844c0ced"
+    },
+    {
+      "id": "u_m3",
+      "role": "mahasiswa",
+      "name": "Mahasiswa Contoh 3",
+      "nim": "M003",
+      "kelas": "Kelas B",
+      "hash": "ec42efa2822b92e7f769a3e686eb5747f6f795cd4ad729a1983c32325f896e7f"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "r1",
+      "name": "R101",
+      "cap": 40,
+      "fas": "Proyektor, AC"
+    },
+    {
+      "id": "r2",
+      "name": "R102",
+      "cap": 35,
+      "fas": "Proyektor"
+    },
+    {
+      "id": "r3",
+      "name": "Lab Komputer 1",
+      "cap": 30,
+      "fas": "30 PC, AC"
+    }
+  ],
+  "schedules": [
+    {
+      "id": "s1",
+      "type": "kuliah",
+      "course": "Mata Kuliah Contoh A",
+      "day": 1,
+      "date": "",
+      "roomId": "r1",
+      "lecturerId": "u_d1",
+      "kelas": "Kelas A",
+      "start": "08:00",
+      "end": "10:30"
+    },
+    {
+      "id": "s2",
+      "type": "kuliah",
+      "course": "Mata Kuliah Contoh B",
+      "day": 1,
+      "date": "",
+      "roomId": "r2",
+      "lecturerId": "u_d2",
+      "kelas": "Kelas B",
+      "start": "10:00",
+      "end": "12:00"
+    },
+    {
+      "id": "s3",
+      "type": "kuliah",
+      "course": "Mata Kuliah Contoh C",
+      "day": 2,
+      "date": "",
+      "roomId": "r3",
+      "lecturerId": "u_d1",
+      "kelas": "Kelas A",
+      "start": "13:00",
+      "end": "15:30"
+    },
+    {
+      "id": "s4",
+      "type": "ujian",
+      "course": "Ujian Contoh A",
+      "day": "",
+      "date": "2026-12-14",
+      "roomId": "r1",
+      "lecturerId": "u_d1",
+      "kelas": "Kelas A",
+      "start": "09:00",
+      "end": "11:00"
+    }
+  ],
+  "bookings": []
+}
