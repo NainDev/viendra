@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papan Ruang Kelas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;800&family=Public+Sans:wght@400;600&display=swap">
+<style>
+/* Arah desain (draf tanpa arahan, ENERGY 2 / RHYTHM 2 / MOTION 1):
+   papan nama pintu ruang kampus. Kertas hangat + tinta gelap, satu aksen terakota untuk "sedang dipakai",
+   hijau hanya untuk "kosong". Bitter untuk plat ruangan (kesan papan), Public Sans untuk teks (terbaca di layar kecil). */
+:root{--bg:#f3efe6;--card:#fbf9f4;--ink:#1d2420;--mut:#555e57;--line:#cfc8b8;--acc:#b4410c;--onacc:#fff;--free:#2f6b4f;color-scheme:light}
+:root[data-theme=dark]{--bg:#171b19;--card:#1f2522;--ink:#ece8dd;--mut:#a9b0a8;--line:#3a443e;--acc:#e0763a;--onacc:#171b19;--free:#6fbf97;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif}
+h1,h2,h3,.plat{font-family:Bitter,Georgia,serif;margin:0}
+h1{font-size:1.5rem}h2{font-size:1.25rem;margin-bottom:.75rem}
+a{color:inherit}button,select,input,a,label{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button,.btn{min-height:44px;padding:.5rem 1rem;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:4px;font:inherit;font-weight:600}
+button:hover{background:var(--line)}button:active{transform:translateY(1px)}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}button.pri:hover{filter:brightness(1.1)}
+button.sm{min-height:44px;padding:.25rem .75rem}
+input,select{width:100%;min-height:44px;padding:.5rem;border:1px solid var(--mut);border-radius:4px;background:var(--card);color:var(--ink);font:inherit}
+label{display:block;font-weight:600;margin:.75rem 0 .25rem}
+header.top{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;padding:.75rem 1rem;border-bottom:2px solid var(--ink)}
+header.top nav{display:flex;flex-wrap:wrap;gap:.25rem;flex:1}
+nav a{padding:.6rem .75rem;min-height:44px;text-decoration:none;border-radius:4px;font-weight:600}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+.who{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+main{max-width:70rem;margin:0 auto;padding:1.25rem 1rem 4rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));gap:1rem}
+.room{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1rem}
+.room.on{border:2px solid var(--acc)}
+.plat{font-size:1.6rem;font-weight:800;display:inline-block;border:2px solid var(--ink);padding:.1rem .6rem;border-radius:2px;margin-bottom:.5rem}
+.tag{display:inline-block;font-weight:600;font-size:.85rem;padding:.1rem .5rem;border-radius:2px;margin-left:.5rem}
+.tag.on{background:var(--acc);color:var(--onacc)}.tag.free{color:var(--free);border:1px solid var(--free)}
+.tag.wait{border:1px solid var(--mut);color:var(--mut)}
+dl{margin:.5rem 0 0;display:grid;grid-template-columns:auto 1fr;gap:.15rem .75rem}dt{color:var(--mut)}dd{margin:0}
+.row{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:.75rem 1rem;margin-bottom:.5rem;display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between}
+.row .info{flex:1 1 16rem;min-width:0;overflow-wrap:anywhere}.row .act{display:flex;gap:.5rem;flex-wrap:wrap}
+.mut{color:var(--mut)}.bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.seg{display:flex;gap:.25rem}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1rem;margin-bottom:1.5rem}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:0 1rem}
+.empty,.err{padding:1.5rem;border:1px dashed var(--mut);border-radius:4px;color:var(--mut)}.err{border-color:var(--acc);color:var(--ink)}
+dialog{width:min(30rem,calc(100% - 2rem));border:2px solid var(--ink);border-radius:4px;background:var(--card);color:var(--ink);padding:1rem}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.login{max-width:24rem;margin:10vh auto;padding:0 1rem}
+#toast{position:fixed;left:1rem;right:1rem;bottom:1rem;max-width:30rem;margin:auto;background:var(--ink);color:var(--bg);padding:.75rem 1rem;border-radius:4px}
+#toast:empty{display:none}
+.sr{position:absolute;left:-9999px}
+@media(prefers-reduced-motion:no-preference){.room{transition:border-color .2s}}
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:1rem">Memuat data…</p></div>
+<dialog id="dlg" aria-labelledby="dt"><form method="dialog" id="df"></form></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const DAYS=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const S={db:null,user:null,view:'dashboard',f:'semua',res:null,err:'',sha:null};
+const cfg=JSON.parse(localStorage.getItem('rk_cfg')||'{}');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const toMin=t=>{const[a,b]=t.split(':');return +a*60+ +b};
+const ov=(a,b)=>toMin(a.start)<toMin(b.end)&&toMin(b.start)<toMin(a.end);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fdate=s=>new Date(s+'T00:00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const uid=p=>p+Math.random().toString(36).slice(2,8);
+const user=id=>S.db.users.find(u=>u.id===id), room=id=>S.db.rooms.find(r=>r.id===id);
+const nm=id=>user(id)?.name||'(tidak ada)', rn=id=>room(id)?.name||'(dihapus)';
+const role=()=>S.user?.role, isAdmin=()=>role()==='admin', canSched=()=>role()==='admin'||role()==='dosen';
+const toast=m=>{const t=$('#toast');t.textContent=m;clearTimeout(toast.t);toast.t=setTimeout(()=>t.textContent='',5000)};
+
+/* Penyimpanan: db.json di repo GitHub. Tanpa token, perubahan hanya tersimpan di peramban ini. */
+const api=()=>`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path||'data/db.json'}`;
+const hd=()=>({Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json'});
+async function ghGet(){const r=await fetch(api()+'?ref='+(cfg.branch||'main'),{headers:hd(),cache:'no-store'});if(!r.ok)throw new Error('GitHub menjawab '+r.status);const j=await r.json();S.sha=j.sha;return JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))))}
+async function ghPut(){const r=await fetch(api(),{method:'PUT',headers:hd(),body:JSON.stringify({message:'Perbarui db.json rev '+S.db.rev,content:btoa(unescape(encodeURIComponent(JSON.stringify(S.db,null,2)))),branch:cfg.branch||'main',sha:S.sha})});
+ if(r.status===409||r.status===422)throw new Error('db.json di GitHub sudah berubah. Muat ulang halaman lalu ulangi.');if(!r.ok)throw new Error('GitHub menjawab '+r.status);S.sha=(await r.json()).content.sha}
+const synced=()=>cfg.owner&&cfg.repo&&cfg.token;
+async function load(){let rem=null;S.err='';
+ try{if(synced())rem=await ghGet();else{const r=await fetch(cfg.path||'data/db.json',{cache:'no-store'});if(!r.ok)throw new Error('db.json tidak ditemukan ('+r.status+')');rem=await r.json()}}catch(e){S.err=e.message}
+ const loc=JSON.parse(localStorage.getItem('rk_db')||'null');S.db=loc&&(!rem||loc.rev>rem.rev)?loc:rem}
+async function commit(msg){S.db.rev++;localStorage.setItem('rk_db',JSON.stringify(S.db));
+ if(synced()){try{await ghPut();toast(msg+' Tersimpan ke GitHub.')}catch(e){toast('Tersimpan di peramban saja. '+e.message)}}
+ else toast(msg+' Tersimpan di peramban ini. Isi Sinkronisasi agar masuk ke GitHub.');render()}
+
+/* Pemakaian ruangan */
+function uses(date){const dow=new Date(date+'T00:00:00').getDay(),o=[];
+ for(const s of S.db.schedules)if((s.type==='kuliah'&&+s.day===dow)||(s.type==='ujian'&&s.date===date))o.push({id:s.id,roomId:s.roomId,start:s.start,end:s.end,title:s.course,kind:s.type,who:nm(s.lecturerId),kelas:s.kelas});
+ for(const b of S.db.bookings)if(b.status==='disetujui'&&b.date===date)o.push({id:b.id,roomId:b.roomId,start:b.start,end:b.end,title:b.purpose,kind:'pinjam',who:nm(b.by),kelas:b.kelas});
+ return o}
+const clash=(roomId,date,start,end,skip)=>uses(date).filter(u=>u.roomId===roomId&&u.id!==skip&&ov(u,{start,end}));
+const kindName={kuliah:'Kuliah',ujian:'Ujian',pinjam:'Peminjaman'};
+
+/* Tampilan */
+function vDash(){const n=new Date(),m=n.getHours()*60+n.getMinutes(),U=uses(ymd(n));
+ const cs=S.db.rooms.map(r=>{const us=U.filter(u=>u.roomId===r.id).sort((a,b)=>toMin(a.start)-toMin(b.start));return{r,cur:us.find(u=>toMin(u.start)<=m&&m<toMin(u.end)),nxt:us.find(u=>toMin(u.start)>m)}}).sort((a,b)=>!!b.cur-!!a.cur||a.r.name.localeCompare(b.r.name));
+ const used=cs.filter(c=>c.cur).length;
+ return `<div class="bar"><div><h2>Pemakaian ruangan sekarang</h2><p class="mut" style="margin:0">${fdate(ymd(n))}, pukul ${n.toTimeString().slice(0,5)}. ${used} dari ${cs.length} ruangan sedang dipakai.</p></div></div>`+
+ (cs.length?`<div class="grid">${cs.map(({r,cur,nxt})=>`<article class="room ${cur?'on':''}"><span class="plat">${esc(r.name)}</span>${cur?'<span class="tag on">Sedang dipakai</span>':'<span class="tag free">Kosong</span>'}
+ ${cur?`<dl><dt>Jam</dt><dd>${cur.start} sampai ${cur.end}</dd><dt>Dosen</dt><dd>${esc(cur.who)}</dd><dt>Kelas</dt><dd>${esc(cur.kelas||'-')}</dd><dt>${kindName[cur.kind]}</dt><dd>${esc(cur.title)}</dd></dl>`:`<p class="mut" style="margin:.5rem 0 0">${nxt?`Terpakai lagi pukul ${nxt.start} (${esc(nxt.kelas||nxt.title)}).`:'Tidak ada pemakaian lagi hari ini.'}</p>`}</article>`).join('')}</div>`:'<div class="empty">Belum ada ruangan. Admin dapat menambahkannya di menu Ruangan.</div>');}
+
+function vJadwal(){const can=canSched(),L=S.db.schedules.filter(s=>S.f==='semua'||s.type===S.f)
+ .sort((a,b)=>(a.type===b.type?0:a.type==='kuliah'?-1:1)||((a.date||'')+(+a.day||0)+a.start).localeCompare((b.date||'')+(+b.day||0)+b.start));
+ return `<div class="bar"><h2 style="margin:0">Jadwal kuliah dan ujian</h2><div class="seg" role="group" aria-label="Filter jenis">${['semua','kuliah','ujian'].map(f=>`<button data-a="f" data-id="${f}" aria-pressed="${S.f===f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('')}</div>${can?'<button class="pri" data-a="add" data-e="schedules">Tambah jadwal</button>':''}</div>`+
+ (L.length?L.map(s=>`<div class="row"><div class="info"><strong>${esc(s.course)}</strong> <span class="tag wait">${kindName[s.type]}</span><br>${s.type==='kuliah'?DAYS[s.day]:fdate(s.date)}, ${s.start} sampai ${s.end}<br><span class="mut">${esc(rn(s.roomId))} | ${esc(nm(s.lecturerId))} | ${esc(s.kelas)}</span></div>${can?`<div class="act"><button class="sm" data-a="edit" data-e="schedules" data-id="${s.id}">Ubah</button>${isAdmin()||true?`<button class="sm" data-a="del" data-e="schedules" data-id="${s.id}">Hapus</button>`:''}</div>`:''}</div>`).join(''):'<div class="empty">Belum ada jadwal pada kategori ini.</div>')}
+
+function vRuang(){const a=isAdmin();return `<div class="bar"><h2 style="margin:0">Daftar ruangan</h2>${a?'<button class="pri" data-a="add" data-e="rooms">Tambah ruangan</button>':''}</div>`+
+ (S.db.rooms.length?S.db.rooms.map(r=>`<div class="row"><div class="info"><span class="plat" style="font-size:1.1rem;margin:0 .5rem 0 0">${esc(r.name)}</span>Kapasitas ${esc(r.cap)} orang<br><span class="mut">${esc(r.fas||'Fasilitas belum diisi')}</span></div>${a?`<div class="act"><button class="sm" data-a="edit" data-e="rooms" data-id="${r.id}">Ubah</button><button class="sm" data-a="del" data-e="rooms" data-id="${r.id}">Hapus</button></div>`:''}</div>`).join(''):'<div class="empty">Belum ada ruangan.</div>')}
+
+function vPinjam(){const t=ymd(new Date()),r=S.res,bs=S.db.bookings.filter(b=>isAdmin()||b.by===S.user.id).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
+ return `<h2>Cek ruang kosong dan ajukan peminjaman</h2><form class="panel" id="chk"><div class="fgrid"><div><label for="bd">Tanggal</label><input id="bd" type="date" min="${t}" value="${r?.date||t}" required></div><div><label for="bs">Mulai</label><input id="bs" type="time" value="${r?.start||'08:00'}" required></div><div><label for="be">Selesai</label><input id="be" type="time" value="${r?.end||'10:00'}" required></div></div><button class="pri" style="margin-top:1rem">Cek ruangan kosong</button></form>`+
+ (r?`<div class="panel" aria-live="polite"><h3 style="margin-bottom:.5rem">Hasil untuk ${fdate(r.date)}, ${r.start} sampai ${r.end}</h3>${S.db.rooms.length?S.db.rooms.map(x=>{const c=clash(x.id,r.date,r.start,r.end);return `<div class="row"><div class="info"><strong>${esc(x.name)}</strong> ${c.length?`<span class="tag wait">Bentrok</span><br><span class="mut">${esc(c[0].title)}, ${c[0].start} sampai ${c[0].end}</span>`:'<span class="tag free">Kosong</span>'}</div>${c.length?'':`<button class="sm pri" data-a="book" data-id="${x.id}">Ajukan ruangan ini</button>`}</div>`}).join(''):'<div class="empty">Belum ada ruangan.</div>'}</div>`:'')+
+ `<h2>${isAdmin()?'Semua pengajuan':'Pengajuan saya'}</h2>`+(bs.length?bs.map(b=>`<div class="row"><div class="info"><strong>${esc(rn(b.roomId))}</strong> <span class="tag ${b.status==='disetujui'?'free':'wait'}">${b.status[0].toUpperCase()+b.status.slice(1)}</span><br>${fdate(b.date)}, ${b.start} sampai ${b.end}<br><span class="mut">${esc(b.purpose)} | ${esc(b.kelas||'-')} | oleh ${esc(nm(b.by))}</span></div><div class="act">${isAdmin()&&b.status==='menunggu'?`<button class="sm pri" data-a="ok" data-id="${b.id}">Setujui</button><button class="sm" data-a="no" data-id="${b.id}">Tolak</button>`:''}${isAdmin()||(b.by===S.user.id&&b.status==='menunggu')?`<button class="sm" data-a="delb" data-id="${b.id}">${isAdmin()?'Hapus':'Batalkan'}</button>`:''}</div></div>`).join(''):'<div class="empty">Belum ada pengajuan.</div>')}
+
+function vUser(){return `<div class="bar"><h2 style="margin:0">Akun pengguna</h2><button class="pri" data-a="add" data-e="users">Tambah akun</button></div>`+
+ S.db.users.map(u=>`<div class="row"><div class="info"><strong>${esc(u.name)}</strong> <span class="tag wait">${u.role}</span><br><span class="mut">Masuk dengan: ${esc(u.nim)}${u.kelas?' | '+esc(u.kelas):''}</span></div><div class="act"><button class="sm" data-a="edit" data-e="users" data-id="${u.id}">Ubah</button>${u.id!==S.user.id?`<button class="sm" data-a="del" data-e="users" data-id="${u.id}">Hapus</button>`:''}</div></div>`).join('')}
+
+const VIEWS={dashboard:['Beranda',vDash],jadwal:['Jadwal',vJadwal],ruangan:['Ruangan',vRuang],pinjam:['Peminjaman',vPinjam],pengguna:['Pengguna',vUser]};
+function render(){const app=$('#app');
+ if(!S.db){app.innerHTML=`<main><h1>Papan Ruang Kelas</h1><div class="err" role="alert"><p>Data tidak dapat dimuat. ${esc(S.err)}</p><button data-a="retry">Coba lagi</button></div></main>`;return}
+ if(!S.user){app.innerHTML=`<main class="login"><h1>Papan Ruang Kelas</h1><p class="mut">Masuk dengan nama atau NIM yang didaftarkan admin.</p>${S.err?`<p class="err" role="alert">${esc(S.err)}</p>`:''}<form id="lf"><label for="ln">Nama atau NIM</label><input id="ln" autocomplete="username" required><label for="lp">Kata sandi</label><input id="lp" type="password" autocomplete="current-password" required><button class="pri" style="width:100%;margin-top:1rem">Masuk</button></form></main>`;return}
+ if(S.view==='pengguna'&&!isAdmin())S.view='dashboard';
+ const keys=Object.keys(VIEWS).filter(k=>k!=='pengguna'||isAdmin());
+ app.innerHTML=`<header class="top"><strong class="plat" style="font-size:1.2rem">Papan Ruang Kelas</strong><nav aria-label="Menu utama">${keys.map(k=>`<a href="#${k}" ${S.view===k?'aria-current="page"':''}>${VIEWS[k][0]}</a>`).join('')}</nav><div class="who"><span>${esc(S.user.name)} (${role()})</span><button class="sm" data-a="sync">Sinkronisasi</button><button class="sm" data-a="theme">Tema</button><button class="sm" data-a="out">Keluar</button></div></header><main><h1 class="sr">${VIEWS[S.view][0]}</h1>${S.err?`<p class="err" role="alert">${esc(S.err)} Menampilkan data tersimpan di peramban.</p>`:''}${VIEWS[S.view][1]()}</main>`}
+
+/* Formulir data induk */
+const optRooms=()=>S.db.rooms.map(r=>[r.id,r.name]),optDosen=()=>S.db.users.filter(u=>u.role==='dosen').map(u=>[u.id,u.name]);
+const ENT={
+ users:{t:'akun',f:[['name','Nama','text'],['nim','NIM atau ID masuk','text'],['role','Peran','select',[['mahasiswa','Mahasiswa'],['dosen','Dosen'],['admin','Admin']]],['kelas','Kelas','text',,1],['pw','Kata sandi (kosongkan jika tidak diganti)','password',,1]]},
+ rooms:{t:'ruangan',f:[['name','Nama ruangan','text'],['cap','Kapasitas','number'],['fas','Fasilitas','text',,1]]},
+ schedules:{t:'jadwal',f:[['type','Jenis','select',[['kuliah','Kuliah'],['ujian','Ujian']]],['course','Mata kuliah atau ujian','text'],['day','Hari (khusus kuliah)','select',DAYS.map((d,i)=>[i,d]),1],['date','Tanggal (khusus ujian)','date',,1],['roomId','Ruangan','select',optRooms],['lecturerId','Dosen','select',optDosen],['kelas','Kelas','text'],['start','Mulai','time'],['end','Selesai','time']]}};
+function openForm(e,id){const E=ENT[e],it=id?S.db[e].find(x=>x.id===id):{};
+ $('#df').dataset.e=e;$('#df').dataset.id=id||'';
+ $('#df').innerHTML=`<h2 id="dt">${id?'Ubah':'Tambah'} ${E.t}</h2>`+E.f.map(([k,l,ty,o,opt])=>{const v=it[k]??'',op=typeof o==='function'?o():o;
+  return `<label for="f_${k}">${l}</label>`+(ty==='select'?`<select id="f_${k}" ${opt?'':'required'}>${opt?'<option value=""></option>':''}${op.map(([a,b])=>`<option value="${a}" ${String(v)===String(a)?'selected':''}>${esc(b)}</option>`).join('')}</select>`:`<input id="f_${k}" type="${ty}" value="${ty==='password'?'':esc(v)}" ${opt?'':'required'}>`)}).join('')+
+  `<p id="fe" class="mut" role="alert"></p><div class="act" style="display:flex;gap:.5rem;justify-content:flex-end"><button type="button" data-a="close">Batal</button><button class="pri" value="save">Simpan</button></div>`;
+ $('#dlg').showModal()}
+async function saveForm(){const f=$('#df'),e=f.dataset.e,id=f.dataset.id,E=ENT[e],o={},bad=m=>{$('#fe').textContent=m;return 1};
+ for(const[k,,,,opt]of E.f)o[k]=$('#f_'+k).value.trim();
+ if(e==='schedules'||e==='rooms'||e==='users'){}
+ if(e==='schedules'){if(o.end<=o.start)return bad('Jam selesai harus setelah jam mulai.');
+  if(o.type==='kuliah'&&o.day==='')return bad('Pilih hari untuk jadwal kuliah.');if(o.type==='ujian'&&!o.date)return bad('Isi tanggal untuk jadwal ujian.');
+  o.day=o.type==='kuliah'?+o.day:'';if(o.type==='kuliah')o.date='';else o.day='';
+  const c=S.db.schedules.find(s=>s.id!==id&&s.roomId===o.roomId&&s.type===o.type&&(o.type==='kuliah'?+s.day===o.day:s.date===o.date)&&ov(s,o));
+  if(c)return bad(`Bentrok dengan "${c.course}" (${c.start} sampai ${c.end}) di ruangan yang sama.`)}
+ if(e==='users'){if(S.db.users.some(u=>u.id!==id&&u.nim.toLowerCase()===o.nim.toLowerCase()))return bad('NIM atau ID masuk sudah dipakai.');if(!id&&!o.pw)return bad('Kata sandi wajib untuk akun baru.')}
+ if(e==='rooms'&&S.db.rooms.some(r=>r.id!==id&&r.name.toLowerCase()===o.name.toLowerCase()))return bad('Nama ruangan sudah ada.');
+ const rec=id?S.db[e].find(x=>x.id===id):{id:uid(e[0])};Object.assign(rec,o);
+ if(e==='users'){if(o.pw)rec.hash=await sha(rec.id+':'+o.pw);delete rec.pw}
+ if(e==='rooms')rec.cap=+rec.cap;if(!id)S.db[e].push(rec);
+ $('#dlg').close();await commit('Data disimpan.')}
+
+function openSync(){$('#df').dataset.e='sync';$('#df').innerHTML=`<h2 id="dt">Sinkronisasi ke GitHub</h2><p class="mut">Token disimpan hanya di peramban ini. Token dengan izin tulis ke repo sebaiknya hanya dipegang admin dan dosen.</p>${[['owner','Pemilik repo (username)'],['repo','Nama repo'],['branch','Cabang (main)'],['path','Lokasi file (data/db.json)']].map(([k,l])=>`<label for="c_${k}">${l}</label><input id="c_${k}" value="${esc(cfg[k]||'')}">`).join('')}<label for="c_token">Personal access token</label><input id="c_token" type="password" value="${esc(cfg.token||'')}" autocomplete="off"><div style="display:flex;gap:.5rem;justify-content:space-between;flex-wrap:wrap;margin-top:1rem"><button type="button" data-a="dl">Unduh db.json</button><span style="display:flex;gap:.5rem"><button type="button" data-a="close">Tutup</button><button class="pri" value="save">Simpan</button></span></div>`;$('#dlg').showModal()}
+
+/* Aksi */
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const{a,e,id}=b.dataset;
+ if(a==='close')$('#dlg').close();
+ else if(a==='retry'){await load();render()}
+ else if(a==='f'){S.f=id;render()}
+ else if(a==='add')openForm(e);else if(a==='edit')openForm(e,id);
+ else if(a==='del'){const it=S.db[e].find(x=>x.id===id);if(!confirm('Hapus "'+(it.name||it.course)+'"?'))return;
+  S.db[e]=S.db[e].filter(x=>x.id!==id);if(e==='rooms'){S.db.schedules=S.db.schedules.filter(s=>s.roomId!==id);S.db.bookings=S.db.bookings.filter(x=>x.roomId!==id)}await commit('Data dihapus.')}
+ else if(a==='book'){const r=S.res,p=prompt('Keperluan peminjaman (contoh: rapat kelompok)');if(!p)return;const k=prompt('Kelas atau kelompok pemakai',S.user.kelas||'');
+  S.db.bookings.push({id:uid('b'),roomId:id,date:r.date,start:r.start,end:r.end,by:S.user.id,purpose:p.trim(),kelas:(k||'').trim(),status:'menunggu'});await commit('Pengajuan terkirim, menunggu persetujuan admin.')}
+ else if(a==='ok'||a==='no'){const x=S.db.bookings.find(q=>q.id===id);
+  if(a==='ok'&&clash(x.roomId,x.date,x.start,x.end,x.id).length){toast('Tidak bisa disetujui: ruangan sudah terpakai pada jam itu.');return}
+  x.status=a==='ok'?'disetujui':'ditolak';await commit('Pengajuan '+x.status+'.')}
+ else if(a==='delb'){if(!confirm('Hapus pengajuan ini?'))return;S.db.bookings=S.db.bookings.filter(x=>x.id!==id);await commit('Pengajuan dihapus.')}
+ else if(a==='sync')openSync();
+ else if(a==='dl'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S.db,null,2)],{type:'application/json'}));l.download='db.json';l.click()}
+ else if(a==='theme'){const d=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=d;localStorage.setItem('rk_theme',d)}
+ else if(a==='out'){sessionStorage.removeItem('rk_user');S.user=null;render()}});
+document.addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target;
+ if(f.id==='lf'){const q=$('#ln').value.trim().toLowerCase(),u=S.db.users.find(x=>x.nim.toLowerCase()===q||x.name.toLowerCase()===q);
+  if(u&&await sha(u.id+':'+$('#lp').value)===u.hash){S.user=u;S.err='';sessionStorage.setItem('rk_user',u.id);render()}else{S.err='Nama/NIM atau kata sandi salah.';render();$('#ln').focus()}}
+ else if(f.id==='chk'){const r={date:$('#bd').value,start:$('#bs').value,end:$('#be').value};
+  if(r.end<=r.start){toast('Jam selesai harus setelah jam mulai.');return}S.res=r;render()}
+ else if(f.id==='df'){if(f.dataset.e==='sync'){['owner','repo','branch','path','token'].forEach(k=>cfg[k]=$('#c_'+k).value.trim());localStorage.setItem('rk_cfg',JSON.stringify(cfg));$('#dlg').close();await load();render();toast('Pengaturan disimpan.')}else await saveForm()}});
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]){S.view=v;render()}});
+setInterval(()=>{if(S.user&&S.view==='dashboard'&&!$('#dlg').open)render()},30000);
+(async()=>{const th=localStorage.getItem('rk_theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=th;
+ await load();const sid=sessionStorage.getItem('rk_user');if(S.db&&sid)S.user=user(sid)||null;const v=location.hash.slice(1);if(VIEWS[v])S.view=v;render()})();
+</script>
+</body>
+</html>
